@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Old Standard TT", Georgia, serif;
+  --font-sans: "Old Standard TT", Georgia, serif;
+  --font-mono: "Old Standard TT", Georgia, serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #D8C8A2;
+    color: #2F2117;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #B89C6E #E6D9B8;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.atlas-panel {
+  background-color: #F0E6CB;
+  border: 1px solid #C8AF82;
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(255, 250, 235, 0.6) inset, 0 2px 6px rgba(60, 35, 15, 0.12);
+}
+
+.atlas-panel-elevated {
+  background-color: #F6EED9;
+  border: 1px solid #B89C6E;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(46, 26, 18, 0.35);
+}
+
+.atlas-well {
+  background-color: #E6D9B8;
+  border: 1px solid #CDB78C;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Başlık ekranı ve menü animasyonları ── */
+@keyframes cotc-draw {
+  from { stroke-dashoffset: 420; opacity: 0.2; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes cotc-rise {
+  from { opacity: 0; transform: translateY(14px); letter-spacing: 0.32em; }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cotc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cotc-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes cotc-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(231, 194, 122, 0)); }
+  50% { filter: drop-shadow(0 0 10px rgba(231, 194, 122, 0.55)); }
+}
+.cotc-crown path, .cotc-crown circle {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: cotc-draw 2.2s ease-out forwards;
+}
+.cotc-crown { animation: cotc-glow 3.2s ease-in-out 2.2s infinite; }
+.cotc-title { opacity: 0; animation: cotc-rise 1.4s ease-out 1.2s forwards; }
+.cotc-sub { opacity: 0; animation: cotc-fade 1.2s ease-out 2.2s forwards; }
+.cotc-sub2 { opacity: 0; animation: cotc-fade 1.2s ease-out 2.7s forwards; }
+.cotc-tap { opacity: 0; animation: cotc-pulse 2s ease-in-out 3.4s infinite; }
+.cotc-page { animation: cotc-rise 0.8s ease-out both; }
+@keyframes cotc-splash {
+  0% { opacity: 0; transform: scale(0.97); letter-spacing: 0.08em; }
+  22% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1.02); letter-spacing: 0.14em; }
+}
+.cotc-splash { opacity: 0; animation: cotc-splash 2.8s ease-in-out forwards; }
+@media (prefers-reduced-motion: reduce) { .cotc-splash { animation-duration: 2.8s; transform: none; } }
