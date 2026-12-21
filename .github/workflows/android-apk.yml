@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: crown-of-the-century-v0.19.0
+        working-directory: crown-of-the-century-v0.19.0/crown-of-the-century
 
     steps:
       - name: Download project
@@ -64,5 +64,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CrownOfTheCentury-APK
-          path: crown-of-the-century-v0.19.0/android/app/build/outputs/apk/debug/app-debug.apk
+          path: crown-of-the-century-v0.19.0/crown-of-the-century/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
