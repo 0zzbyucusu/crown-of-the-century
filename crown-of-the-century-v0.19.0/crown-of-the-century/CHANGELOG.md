@@ -2,6 +2,154 @@
 
 Sürümler `crown-of-the-century-v0.10.n` biçiminde adlandırılır.
 
+## v0.22.6 — Hedefler
+
+- Oyuncunun aynı anda 3 hedefi var. Hedefler Danışman panelinin başında ilerleme çubuğu, kalan süre ve ödülle birlikte görünür.
+- Hedefe dokununca nasıl yapılacağı yazar; "Git" düğmesi ilgili ekranı ya da eyaleti açar.
+- Hedefler 15 şablondan seçilir:
+  - Bütçeyi 4 mevsim dengede tutmak, borcu yarıya indirmek, hazinede yedek biriktirmek
+  - Sanayiyi büyütmek, okuryazarlığı artırmak, yeni teknolojiler araştırmak, kültürel fikirler benimsemek
+  - İstikrarı yükseltmek, huzursuz bir eyaleti yatıştırmak, yeni bir eyaleti bütünleştirmek
+  - Müttefik edinmek, yakındaki bir büyük güçle ilişkiyi geliştirmek
+  - Prestij kazanmak, ordunun teçhizatını yenilemek, düzey atlama koşullarını sağlamak
+- Hedefler rastgele seçilmez; ülkenin o anki durumuna en uygun olanlar seçilir. Bütçesi açık veren devlete bütçe hedefi, huzursuz eyaleti olana yatıştırma hedefi gelir. Seçimde farklı alanlardan hedefler gözetilir.
+- Süre 4–10 yıldır. Hedef tamamlanınca prestij, istikrar, meşruiyet ya da altın ödülü verilir ve mevsim raporunda görünür. Süre dolarsa ceza yoktur; yerine yeni bir hedef gelir.
+- Eski kayıtlar yüklendiğinde de ilk üç hedef verilir.
+
+## v0.22.5 — Danışmanlar meclisi
+
+- Yeni **Danışman** düğmesi üst çubukta. Beş danışman her mevsim ülkenin durumuna bakıp ne yapman gerektiğini, neye dikkat etmen gerektiğini ve hangi fırsatların olduğunu söyler.
+  - **Maliye:** iflas yaklaşıyor, bütçe açığı, atıl hazine, ağır borç faizi, tahıl, silah ve sanayi malı açığı, halkı bunaltan vergiler.
+  - **Ordu:** taktik seçilmemiş muharebeler, sınırdaki ya da başkente yürüyen üstün düşman, seferberlik, tükenen asker kaynağı, düşük ikmal, komutansız ordu, eksik alaylar, yeni teçhizat kuşağı.
+  - **Dışişleri:** bekleyen teklifler, düşmanca ve güçlü komşu, müttefiksizlik, kazanılan ya da kötü giden savaş, koalisyon, saldırganlık algısı, hazır savaş gerekçesi.
+  - **İçişleri:** isyan, kaynayan eyaletler, düşük istikrar, çökmek üzere olan reform, yaklaşan seçim, darbe riski, aşırı genişleme, hızlandırılabilir bütünleşme, kabul edilebilir kültür.
+  - **Gelişme:** seçilmemiş araştırma ya da kültürel fikir, kullanılmayan emirler, boş inşaat kuyruğu, düşük eğitim bütçesi, düzey atlamaya az kalması.
+- Her öneri Acil, Dikkat, Öneri ya da Fırsat olarak işaretlenir ve önem sırasıyla dizilir.
+- "Git" düğmesi ilgili ekranı ya da eyaleti açar. "Anladım" öneriyi 4 mevsim susturur.
+- Mevsim raporunun başında en önemli 3 öneri görünür. Bu, panelden kapatılabilir.
+- Yeni oyunun ilk mevsiminde danışmanlar kendiliğinden açılır.
+- Danışmanlar yalnızca durumu okur, oyunu değiştirmez. Hesap mevsimde 1–4 ms sürer.
+
+## v0.22.0 — Tarihsel olaylar, ulusal özellikler ve gelişmişlik reformları
+
+**Ulusal özellikler**
+- Her devletin kalıcı özellikleri var: büyük devletlerin ikişer, diğerlerinin birer özelliği.
+- Örnekler: Britanya'da Deniz Hakimiyeti ve Ticaret İmparatorluğu, Prusya'da Kanton Sistemi ve Kameralizm, Japonya'da Sakoku ve Samuray Ruhu, Rusya'da Geniş Topraklar ve Serf Ordusu.
+- Özellikler vergiyi, araştırmayı, ordu ve donanma bakımını, asker kaynağını, deniz gücünü, azınlık huzursuzluğunu, istikrarı, dış ticareti, borç faizini ve muharebeyi etkiler. "Geniş Topraklar" gibi bazı özellikler yalnız kendi topraklarında savunurken işler.
+- Olaylar özellik ekleyip kaldırabilir. Kaikoku Sakoku'yu kaldırır, serflerin özgürleştirilmesi Serf Ordusu'nu kaldırır, Scharnhorst reformu Kanton Sistemi'nin yerine Zorunlu Askerlik getirir.
+- Siyaset ekranında ve diplomasi kartlarında özellikler görünür; açıklama için üzerine dokunun.
+
+**Ulusal yollar (14 devlet) ve genel modernleşme yolu**
+- 14 devletin tarihsel olay zinciri var: Osmanlı, Japonya, Qing, Rusya, Prusya, Avusturya, Britanya, Fransa, İspanya, Portekiz, Hollanda, İsveç, Lehistan ve ABD. Örnekler: Vaka-i Hayriye, Kanun-ı Esasi, Meiji, Taiping, Speranski, Zollverein, Ausgleich, Reform Yasası, Cádiz Anayasası, Monroe Doktrini.
+- Diğer devletlerin genel modernleşme yolu var: Avrupa usulü ordu, maliye reformu, ilk devlet okulları ve düzey atlama.
+- Tarih esnek işler. Olay hedef yılına yaklaştıkça gelme olasılığı artar; koşullar uymazsa olay kayar, yıl penceresi kapanırsa hiç gelmez.
+- Yapay zekâ devletleri de kendi yollarının olaylarını alır ve kişiliklerindeki reform eğilimine göre seçer. Büyük devletlerin kararları vakayinamede görünür.
+- Bedeller artık devletin gelirine göre ölçülür ("1 mevsimlik gelir"), böylece küçük devlet de büyük devlet de aynı ağırlığı hisseder. Hazine yetmezse kalanı borç olarak yazılır.
+- Siyaset ekranındaki yeni yol paneli adımları gösterir: alınan kararlar, sıradaki adım, kaçan fırsatlar, eksik koşullar ve bir sonraki düzey için gerekenler.
+
+**Gelişmişlik düzeyi atlama**
+- Düzey atlama kartları (⇧) koşullar sağlanınca açılır:
+
+| Geçiş | Okuryazarlık | Bürokrasi | Teknoloji | İstikrar | Sanayi seviyesi |
+|---|---|---|---|---|---|
+| 4→3 | %6 | %40 | 8 | %40 | — |
+| 3→2 | %18 | %50 | 18 | %45 | 5 |
+| 2→1 | %30 | %60 | 38 | %50 | 15 |
+
+- Reform 8, 12 ya da 16 mevsim sürer; o süre boyunca istikrar her mevsim biraz düşer.
+- İstikrar %15'in altına inerse reform çöker. Kart birkaç yıl sonra yeniden gelir.
+- "Ertele" seçilirse kart 5 yıl sonra yeniden gelir.
+- Reform bitince anayurt eyaletleri de yeni düzeye çıkar; sömürgeler kendi düzeyinde kalır.
+
+**Okuryazarlık**
+- Okuryazarlık artışı gelişmişlik düzeyine bağlandı. Okuryazarlık yükseldikçe artış yavaşlar. Eskiden her ülke 1880'de %98'e ulaşıyordu.
+
+**Test**
+- 1790–1900 simülasyonunda yapay zekâ 2→1 geçişleri: İspanya ~1874–1897, Osmanlı ~1881–1887, Rusya ~1893; Rusya bazı oyunlarda hiç geçemiyor. Japonya ~1858–1876'da 3→2'ye çıkıyor.
+
+## v0.21.0 — 1790 sanayisi, başlangıç teknolojileri ve tarihsel nüfus artış hızları
+
+**Sanayi ve zanaat (yeni oyunda)**
+- Britanya açık ara önde başlar. Midlands'te 3. seviye maden, 2 fabrika ve 2 atölye var; Londra'da atölye ve fabrika; İskoçya'da maden ve pamuk atölyesi.
+- Fransa'da Flandre kömürü, Loren demiri, Lyon ipeği ve Normandiya dokuması bulunur.
+- Avusturya Hollandası (Brabant) kıtanın kömür ve demir bölgesidir. Silezya'da maden ve keten var; Ren'deki Prusya toprakları henüz küçük.
+- Ural demiri ve İsveç madenleri eklendi; Tula'nın silah ustaları Moskova'da.
+- Asya'da fabrika değil el zanaatı atölyeleri var: Jiangnan ve Kanton ipek ve pamuklusu, Bengal muslini, Kyoto atölyeleri.
+- ABD'de yalnız 1–2 atölye bulunur (Slater'ın ilk pamuk fabrikası 1790).
+- Atölye ve fabrika verimliliği gelişmişlik düzeyine bağlandı: 1. düzey %100, 2. düzey %80, 3. düzey %60, 4. düzey %50.
+- Testte Britanya sanayide yüzyıl boyunca önde kalıyor; 1790'da Britanya 117, Fransa 64 sanayi puanında.
+
+**Başlangıç teknolojileri**
+- Britanya'ya tohum ekme makinesi ve pudlaj demiri eklendi.
+- Fransa'ya kanal mühendisliği eklendi.
+- Prusya'ya devlet muhasebesi ve ekim nöbeti eklendi.
+- Avusturya'ya standart sahra topçusu ve patates eklendi.
+- Danimarka ile Saksonya bilim derneklerine sahip.
+- İspanya, İsveç ve Danimarka bakır kaplı gemilerle başlar.
+
+**Nüfus artış hızları**
+- Nüfus artışı artık bölgeye göre işliyor; olağan hız yılda ~%0,9 ve bölgenin tarihsel artışıyla çarpılıyor. Hız eyaletin asli sahibine göre belirlenir; sömürge ve göç bölgeleri ayrı yazılı.
+- Fransa yavaş büyür. ABD göçle çok hızlı büyür. Rusya ve Prusya hızlı büyür. Asya ve Afrika yavaş büyür. İrlanda kıtlık ve göç yüzünden yerinde sayar. Brezilya, Java, Küba ve Avustralya hızlı büyür.
+- 1900 testi, oyun ile tarih karşılaştırması (milyon):
+
+| Bölge | Oyun | Tarih |
+|---|---|---|
+| Britanya anayurdu | 39,7 | 41,5 |
+| Fransa | 39,1 | 40,7 |
+| Prusya | 27,2 | ~25 |
+| Rusya | 127 | ~110–120 |
+| Avusturya | 47,5 | 46 |
+| ABD | 86 | 76 |
+| Qing | 404 | ~400 |
+| Japonya | 41,5 | 44 |
+| Osmanlı | 33 | ~30 |
+| İspanya | 19,5 | 18,6 |
+| Bengal | 71 | ~75 |
+
+**Denge aşamasına not**
+- Yapay zekâ yatırımı tarihle uyuşmuyor. İspanya ve Osmanlı çok, Prusya az sanayileşiyor; tarihte 1900'ün büyük sanayi gücü Almanya'ydı. Hazinelerin şişmesiyle birlikte yapay zekâ gözden geçirmesinde ele alınacak.
+
+## v0.20.0 — 1790 tarihsel verisi: nüfus, gelir, ordu, donanma, okuryazarlık, gelişmişlik düzeyleri
+
+Kaynak ve gerekçeler: "1790 verisi: oyun ve tarih karşılaştırması" belgesi. Bu değişiklikler yeni başlayan oyunda tam etkilidir. Eski kayıtlarda yalnız gelişmişlik düzeyleri, vergi katsayıları ve yapay zekânın inşaat süresi işler.
+
+**Nüfus ve okuryazarlık**
+- Bütün eyaletlerin nüfusu 1790 tahminlerine çekildi. Dünya nüfusu 251 milyondan yaklaşık 666 milyona çıktı.
+- Başlıca ülkeler: Fransa 28, Rusya 30, Avusturya 23, Osmanlı 23, Britanya anayurdu 14,4 milyon. Bengal 25, Qing 300, Japonya 30 milyon. Prusya 5,7 ve ABD 3,9 milyona indi (1790 sayımı).
+- Okuryazarlık tarihsel tahminlere çekildi. Örnekler: İsveç 70, Danimarka 65, Fransa 37, Rusya 6, Osmanlı 4.
+- Nüfusu artan eyaletlerde köylü tarımı ve el tezgâhı da büyütüldü; kişi başı gıda ve giyim dengesi korunur.
+
+**Gelişmişlik düzeyleri (yeni)**
+- Dört düzey: 1 Batı devleti, 2 Gelişen devlet, 3 Geleneksel devlet, 4 Kabile ve dağınık yönetim.
+- Düzey şunları belirler:
+  - vergi toplama gücü: %100 / 75 / 40 / 20,
+  - araştırma maliyeti: ×1 / 1,25 / 1,6 / 2,
+  - ordu niteliği: 0 / −5 / −15 / −20,
+  - asker toplama gücü,
+  - asker bakımı (ucuz serf ve köylü askerler),
+  - piyasaya katılan nüfus payı (geleneksel hanelerin çoğu kendi ürettiğini tüketir).
+- Sömürge eyaletleri, sahibi kim olursa olsun kendi bölgesinin düzeyinde kalır. Bengal, Java ve Filipinler 3. düzeydedir; İspanyol Amerika, Macaristan ve Galiçya 2. düzeydedir.
+- Düzey Politika ekranında görünür. Diplomasi kartlarında geleneksel devletler işaretlidir.
+- Düzey atlama reformları v0.22'de tarihsel zincirleme kararlarla gelecek.
+
+**Devlet geliri**
+- Gelirler 1790 oranlarına oturtuldu (Britanya = 100). Örnekler: Fransa 85, Qing 80, Rusya 50, Avusturya 45, İspanya 30, Prusya ve Osmanlı 22, ABD 8.
+- Fransa 1789–90 vergi grevini yaşıyor: başlangıçta gelirinin ancak %45'ini toplayabiliyor ve yaklaşık 6 yılda toparlanıyor. Mali kriz bütçe açığıyla başlar.
+- Başlangıç borçları tarihsel ağırlığa göre: Britanya ve Fransa ağır borçlu, İspanya, Avusturya, Rusya, Osmanlı ve Hollanda orta.
+- Prusya, II. Friedrich'ten kalan büyük savaş hazinesiyle başlar.
+
+**Ordu ve donanma**
+- Kara orduları her ülkede tarihteki büyüklüğün yaklaşık yarısı ölçeğine getirildi. Sahra ordusu ve garnizon birlikte: Rusya ~130 bin, Avusturya ~120 bin, Prusya ~78 bin, Fransa ~96 bin, Qing ~220 bin (çoğu garnizon). ABD yalnız milis garnizonlarıyla başlar.
+- Garnizon hesabı nüfusa daha az bağlı; başkent payı 6.000'den 4.000'e indi.
+- Donanmalar hat gemisi sayılarına göre (her oyun gemisi yaklaşık 8 hat gemisi). Rusya 8, Danimarka 4, İsveç 3 gemiye çıktı. Osmanlı 3'e, Portekiz 2'ye indi. ABD'nin 1790'da donanması yok. Limanı olmayan devletlere gemi verilmez.
+
+**Yapay zekâ eşitsizliği giderildi**
+- Yapay zekâ binaları artık anında bitmiyor; oyuncu gibi inşaat süresi bekleniyor. Aynı anda en çok 2 + eyalet/4 inşaat yürütülebiliyor.
+
+**Bilinen ve sıradaki işler**
+- Nüfus artış hızları tarihle uyuşmuyor: Fransa, Qing ve Japonya çok hızlı, ABD çok yavaş büyüyor. Bu sorun v0.19'da da vardı; v0.21'de nüfus artışı ülke ve düzeye göre ayarlanacak.
+- Büyük güçlerin hazineleri yüzyıl içinde çok şişiyor, çünkü yapay zekâ parasını harcayacak yer bulamıyor. Bu da v0.19'da vardı; yapay zekâ gözden geçirmesi ve denge aşamasında ele alınacak.
+
 ## v0.19.0 — Büyük güç garantileri, seferberlik, kara teçhizat kuşakları, kültür kabulü kuralları
 
 **Büyük güç garantileri (küçük devletlerin korunması)**

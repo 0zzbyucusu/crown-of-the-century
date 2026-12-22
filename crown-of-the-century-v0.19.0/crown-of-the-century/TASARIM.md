@@ -3,7 +3,7 @@
 Bu dosya, konuşulup karar verilen ama henüz kodlanmamış işleri tutar. Kodlanan her madde CHANGELOG'a geçer ve burada "yapıldı" diye işaretlenir.
 Sayılar başlangıç değeridir; denge simülasyonunda ayarlanır.
 
-Sıra (21 Aralık kararı): Gemiler (v0.15, yapıldı) → İttifaklar (v0.16, yapıldı) → Bilgi akışı (v0.17, yapıldı) → Hızlı işler: açılış ekranları, temizlik, veraset krizi (v0.18, yapıldı) → Küçük mekanikler: kültür kabulü, küçük devletlerin korunması (garanti, seferberlik), kara teçhizat kuşakları (v0.19, yapıldı) → **Dünya verisi: nüfus, ekonomi, sanayi, teknoloji (v0.20–0.21)** → **Tarihsel olaylar ve zincirleme kararlar (v0.22)** → **Yapay zekâ gözden geçirmesi** → **Denge simülasyonu (tempo ve v0.17 ayarları dahil)** → **İlk oyun rehberi** → **Toprak paylaşımı** → **APK**
+Sıra (21 Aralık kararı): Gemiler (v0.15, yapıldı) → İttifaklar (v0.16, yapıldı) → Bilgi akışı (v0.17, yapıldı) → Hızlı işler: açılış ekranları, temizlik, veraset krizi (v0.18, yapıldı) → Küçük mekanikler: kültür kabulü, küçük devletlerin korunması (garanti, seferberlik), kara teçhizat kuşakları (v0.19, yapıldı) → Dünya verisi I: nüfus, gelir, ordu, donanma, okuryazarlık, gelişmişlik düzeyleri (v0.20, yapıldı) → Dünya verisi II: sanayi, üretim, başlangıç teknolojileri, nüfus artış hızları (v0.21, yapıldı) → Tarihsel olaylar, ulusal özellikler ve reform yolları (v0.22, yapıldı) → Danışmanlar meclisi (v0.22.5, yapıldı) → Hedefler (v0.22.6, yapıldı) → **Yeni devletler ve birleşmeler (v0.23)** → **Yapay zekâ gözden geçirmesi** → **Denge simülasyonu (tempo ve v0.17 ayarları dahil)** → **İlk oyun rehberi** → **Toprak paylaşımı** → **APK**
 İlke: yapay zekâ, bütün kurallar ve veriler oturduktan sonra tek seferde ele alınır.
 
 ---
@@ -101,10 +101,44 @@ Not: yapay zekâ müttefiklerinin kendi başına ayrı barış yapması yapay ze
 - Yapay zekâya deniz yoluyla çıkarma ve ana kıyıyı korumak için filo bırakma eklenecek.
 - Bütün mekaniklerin (cepheler, kuşatma ve kazalar, bütünleşme, uydular, gemiler, ittifaklar) yapay zekâ tarafından nasıl kullanıldığı denetlenecek.
 
+
+### Kullanıcı vurgusu (22 Aralık)
+Gözden geçirmede özellikle ele alınacak üç alan:
+- Diplomasi, koalisyon, ittifak ve ticaret kararları: şu an "her mevsim %5 ihtimalle rastgele aday" mantığında.
+- Savaş kararı: yalnız iki ordunun toplamına bakıyor; hedef rastgele seçiliyor.
+- Ordu hareketleri: devlet planına bağlanmalı (tehdit edilen sınır, kıyı savunması, üstünlük varken çıkarma).
+Önerilen yaklaşım: yılda bir "devlet planı" (Gelişme / Savunma / Fırsat / Toparlanma tutumu) → bütçe payları → puanlamalı savaş kararı (müttefik, garantör, filo, uzaklık, yorgunluk, koalisyon riski) → konuşlanma → diplomaside hafıza. Tutum diplomasi kartında görünür olacak. Her değişiklik 100 yıllık simülasyonda ölçütlerle sınanacak.
+Eşitsizlik: yapay zekâ binaları anında bitiyor (oyuncu inşaat süresi bekliyor) → v0.20 veri sürümünde düzeltilecek.
+
+## 8. Dünya verisi (v0.20–0.21) — 22 Aralık kararları
+Karşılaştırma belgesi: Claude Docs "Crown of the Century – 1790 verisi: oyun ve tarih karşılaştırması".
+Kullanıcı onayı (hepsi, ordu ölçeği dahil): gelişmişlik düzeyleri, Hindistan gerçek nüfusla, Qing 300 bin garnizon ağırlıklı ordu, Fransa'nın mali krizi sürer, ABD zayıf başlar, belirsiz satırlarda aralığın ortası. v0.20'de uygulandı. Kullanıcı: düzey atlama işi v0.22'de mutlaka yapılacak (önemli).
+Gelişmişlik düzeyleri: 1 Batı · 2 Gelişen · 3 Geleneksel · 4 Kabile/dağınık (vergi %100/75/40/20, araştırma maliyeti normal/+25/+60/+100, ordu niteliği 0/-5/-15/-20; denge aşamasında ayarlanır).
+Düzey atlama (öneri): eşikler (okuryazarlık, bürokrasi, belirli teknolojiler, istikrar) sağlanınca reform kararı açılır; reform birkaç mevsim sürer, bedeli altın + istikrar + gelenekçi tepkisi (isyan riski). 3→2 ve 2→1 ayrı eşikler. Tarihsel yollar (Nizam-ı Cedid/Tanzimat, Mehmed Ali Mısır'ı, Meiji, Siyam reformları, Rusya 1861) v0.22 zincirleme kararlarıyla bağlanır. Yapay zekâ da kullanır.
+
+## 9. Tarihsel olaylar ve ulusal yollar (v0.22) — 22 Aralık kararları
+- Haritayı değiştiren tarih (yeni devletler: Yunanistan, Belçika, Latin Amerika; birleşmeler: İtalya, Almanya) ayrı sürüm: v0.23.
+- Tarihe bağlılık esnek: olay tarihi yaklaştıkça olasılığı artar, koşullar uymazsa kayar ya da hiç olmaz (son yıl penceresi).
+- Kapsam: 14 devlete tam ulusal yol (Fransa, Britanya, Prusya, Avusturya, Rusya, Osmanlı, İspanya, Portekiz, Hollanda, İsveç, Lehistan, ABD, Qing, Japonya); diğerlerine genel modernleşme yolu.
+- Ulusal özellikler: büyük devlete 2, diğerlerine 1 kalıcı özellik; olaylarla eklenip kalkabilir (ör. Japonya'nın Sakoku'su Kaikoku ile kalkar).
+- Düzey atlama reformları: eşikler (okuryazarlık, bürokrasi, teknoloji sayısı, istikrar; 2→1 için sanayi) geçince olay açılır; reform birkaç mevsim sürer, istikrar erir; istikrar çökerse reform başarısız olur.
+- Yapay zekâ da ulusal yol olaylarını alır ve kişiliğine (reform eğilimi) göre seçer.
+- YAPILDI v0.22.0. Eşikler: 4→3 okuryazarlık %6, bürokrasi %40, 8 teknoloji, istikrar %40 · 3→2 %18, %50, 18 teknoloji, istikrar %45, sanayi 5 · 2→1 %30, %60, 38 teknoloji, istikrar %50, sanayi 15. Reform 8/12/16 mevsim sürer, mevsimde -0,4 istikrar; istikrar %15 altına düşerse çöker, kart 6 yıl sonra yeniden gelir. Ertelenen düzey kartı 5 yıl sonra yeniden gelir. Okuryazarlık artışı düzeye bağlandı (1/0,45/0,25/0,15) ve doygunluk eklendi.
+- v0.22 test gözlemi (yapay zekâ, 1790–1900): 2→1 geçişleri İspanya ~1874–1897, Osmanlı ~1881–1887, Rusya ~1893 (bazı oyunlarda hiç), Japonya 3→2 ~1858–1876. Tüm 3. düzey devletler 1900'e kadar 2'ye çıkabiliyor; bunun nedeni yapay zekânın istikrarının hep 100 olması ve okuryazarlığın hâlâ hızlı artması (Osmanlı 1900'de %64, tarihte ~%10–15). Denge aşamasında bakılacak. Britanya'nın okuryazarlığı (1900'de %61) Fransa ve Prusya'nın (%97) gerisinde, çünkü yapay zekâ eğitim bütçesini düşük tutuyor; bu yapay zekâ gözden geçirmesinde ele alınacak.
+
+## 10. Oyuncuya yön verme (22 Aralık kararı)
+Kullanıcı: "oyunda bir boşluk hissi var, oynanışla ilgili hiçbir şey bilmiyorum." Karar: iki parça v0.23'ten önce, ilk oyun turu en sona.
+- Danışmanlar meclisi (v0.22.5, YAPILDI): 5 danışman (Maliye, Ordu, Dışişleri, İçişleri, Gelişme), ~35 kural; her mevsim durumu okur, önem sırasıyla Acil / Dikkat / Öneri / Fırsat verir; "Git" düğmesi ilgili ekranı açar, "Anladım" 4 mevsim susturur. Mevsim raporunun başında en önemli 3 öneri; üst çubukta Danışman düğmesi ve rozet; yeni oyunun ilk mevsiminde kendiliğinden açılır. Yalnızca okur, oyunu değiştirmez.
+- Hedefler (v0.22.6, YAPILDI): aynı anda 3 hedef, 15 şablon (bütçe dengesi, borç, hazine yedeği, sanayi, okuryazarlık, araştırma, kültürel fikir, istikrar, huzursuz eyalet, bütünleşme, ittifak, yakın büyük güçle ilişki, prestij, teçhizat kuşağı, düzey atlama koşulları). Seçim rastgele değil: ülkenin durumuna göre en uygun olanlar, alan çeşitliliği gözetilir. Süre 4–10 yıl; tamamlanınca prestij/istikrar/meşruiyet/altın ödülü, süresi dolarsa ceza yok, yenisi gelir. Danışman panelinin başında ilerleme çubuklarıyla; tamamlanma mevsim raporunda. Sonra eklenebilir: ülkeye özgü tarihsel emeller (toprak hedefleri), hangi binayı nereye kurmalı önerisi.
+- İlk oyun turu (EN SONA, plandaki "İlk oyun rehberi"): 6–8 adımlık, düğmeleri vurgulayan, atlanabilir tanıtım.
+
 ## 4. Denge simülasyonu — EN SONA
+- v0.21 gözlemi: yapay zekâ yatırımı tarihle uyuşmuyor (İspanya ve Osmanlı çok, Prusya az sanayileşiyor); Prusya'nın bütçe açığı yatırımı engelliyor. Yapay zekâ gözden geçirmesinde devlet planı + bütçe paylarıyla ele alınacak.
+- v0.20 gözlemi: büyük güçlerin hazineleri yüzyılda 50–140 bine çıkıyor (yapay zekâ harcayacak yer bulamıyor; v0.19'da da Britanya ve Qing'de vardı). Nüfus artışı ülkeye göre ayarlanmalı (v0.21): 1900 hedefleri Britanya anayurdu ~41, Fransa ~41, Almanya ~56, Rusya ~130, ABD ~76, Japonya ~44, Qing ~400 milyon.
 - v0.19 sonrası gözlem: garantiler yüzünden el değiştiren eyalet sayısı 1900'e kadar yaklaşık yarıya indi (11 → 5); yapay zekâ 1865'te hâlâ 1. teçhizat kuşağında (araştırma hızı denge aşamasında). Yapay zekâ gözden geçirmesinde garanti, seferberlik ve donatım kararları da denetlenecek.
 - Ekonomi, savaş süreleri, büyüme hızı, büyük güçlerin 1900'deki durumu.
 - Bilinen konu: yapay zekâ ülkelerinin istikrarı hep 100'e yapışıyor.
+- v0.22.6 değişmez denetiminde bir kez görüldü (tekrarlanamadı): 1812'de Varşova, Rusya ile Lehistan arasında savaş yokken Rus işgalinde kaldı. Barış/ayrı barış sonrası işgal temizliği yapay zekâ gözden geçirmesinde incelenecek.
 
 ## 5. Bekleyen küçük işler
 - Hanedan bitince oyunun bitmesi yumuşatılacak. — YAPILDI v0.18 (veraset krizi)
