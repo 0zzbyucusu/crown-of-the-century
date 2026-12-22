@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getNationGarrisonTotal } from './core/manpower';
 import { TooltipLayer } from './components/TooltipLayer';
 import { canAdoptIdea, canResearchTech } from './core/researchChoice';
@@ -12,6 +12,7 @@ import {
   Globe2,
   Handshake,
   HelpCircle,
+  Landmark,
   MoreVertical,
   RotateCcw,
   Save,
@@ -31,6 +32,9 @@ import { accelerateIntegration, annexVassal } from './core/annexation';
 import { declareMobilization, refitLandArmy } from './core/actions/military';
 import { TurnReportModal, loadReportMode, saveReportMode, ReportMode } from './components/europe/TurnReportModal';
 import { getAttentionCounts, reportHasNews } from './core/turnReport';
+import { AdvisorTip, getAdvisorTips, snoozeAdvisorTip } from './core/advisors';
+import { getObjectiveViews } from './core/objectives';
+import { AdvisorMode, AdvisorPanel, loadAdvisorMode, saveAdvisorMode, urgentTipCount } from './components/europe/AdvisorPanel';
 import { cancelSquadronMove, getNavalFronts, getNavalPlayerSide, landCargo, mergeSquadrons, orderSeaInvasion, orderSquadronMove, refitSquadron, setNavalTactic, splitSquadron, syncFleetTotals } from './core/naval';
 import { SquadronInspector } from './components/europe/SquadronInspector';
 import { PoliticsLayer } from './components/europe/PoliticsLayer';
@@ -164,6 +168,12 @@ function GameView({ initialWorld, onExitToMenu }: { initialWorld: WorldState; on
   const [reportMode, setReportMode] = useState<ReportMode>(() => loadReportMode());
   const [reportUnread, setReportUnread] = useState(false);
   const [unseenLayers, setUnseenLayers] = useState<LayerId[]>([]);
+  // Danışmanlar meclisi (v0.22.5)
+  // Yeni oyunun ilk mevsiminde danışmanlar kendini tanıtır
+  const [showAdvisors, setShowAdvisors] = useState(() => !initialWorld.lastTurnReport && initialWorld.turn <= 1 && loadAdvisorMode() === 'auto');
+  const [advisorMode, setAdvisorMode] = useState<AdvisorMode>(() => loadAdvisorMode());
+  const advisorTips = useMemo(() => getAdvisorTips(world), [world]);
+  const objectiveViews = useMemo(() => getObjectiveViews(world), [world]);
   const [diploFocus, setDiploFocus] = useState<{ nationId: string; nonce: number } | null>(null);
 
   useEffect(() => {
@@ -904,6 +914,16 @@ function GameView({ initialWorld, onExitToMenu }: { initialWorld: WorldState; on
   ];
 
   const attention = getAttentionCounts(world);
+  const advisorUrgent = urgentTipCount(advisorTips);
+  const goToTip = (t: AdvisorTip) => {
+    setShowAdvisors(false);
+    goToReportItem({ layer: t.layer, provinceId: t.provinceId });
+  };
+  const snoozeTip = (t: AdvisorTip) => {
+    const next = cloneWorld(world);
+    snoozeAdvisorTip(next, t.key, 4);
+    commit(next);
+  };
   const reportCount = world.lastTurnReport ? world.lastTurnReport.items.filter((i) => i.severity !== 'info').length : 0;
   const reportCritical = world.lastTurnReport ? world.lastTurnReport.items.some((i) => i.severity === 'critical') : false;
   const goToReportItem = (it: { layer?: LayerId; provinceId?: string }) => {
@@ -1055,6 +1075,26 @@ function GameView({ initialWorld, onExitToMenu }: { initialWorld: WorldState; on
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => {
+              sfx.click();
+              setShowAdvisors(true);
+            }}
+            data-tip={`Danışmanlar meclisi: hedeflerin, ne yapmalısın, neye dikkat etmelisin, hangi fırsatlar var.${advisorUrgent > 0 ? `\n${advisorUrgent} önemli uyarı var.` : ''}`}
+            className="relative h-9 px-2.5 flex items-center gap-1.5 rounded-lg text-[12px] font-semibold cursor-pointer whitespace-nowrap bg-[#452819] hover:bg-[#5A3522] text-[#E7C27A]"
+          >
+            <Landmark className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Danışman</span>
+            {advisorUrgent > 0 && (
+              <span
+                className={`absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold leading-4 text-center ${
+                  advisorTips.some((t) => t.kind === 'critical') ? 'bg-[#C9452F] text-white' : 'bg-[#C9A24B] text-[#2E1A12]'
+                }`}
+              >
+                {advisorUrgent}
+              </span>
+            )}
+          </button>
           {world.lastTurnReport && (
             <button
               onClick={() => {
@@ -1507,6 +1547,34 @@ function GameView({ initialWorld, onExitToMenu }: { initialWorld: WorldState; on
             setShowReport(false);
             setReportUnread(false);
           }}
+          advisorTips={advisorMode === 'auto' ? advisorTips : undefined}
+          onGoTip={(t) => {
+            setShowReport(false);
+            setReportUnread(false);
+            goToTip(t);
+          }}
+          onOpenAdvisors={() => {
+            setShowReport(false);
+            setReportUnread(false);
+            setShowAdvisors(true);
+          }}
+        />
+      )}
+
+      {showAdvisors && (
+        <AdvisorPanel
+          objectives={objectiveViews}
+          completedCount={world.objectives?.completed.length ?? 0}
+          onGoObjective={(o) => goToTip({ key: o.id, advisor: 'gelisme', kind: 'suggestion', priority: 0, title: o.title, text: '', layer: o.layer, provinceId: o.provinceId })}
+          tips={advisorTips}
+          mode={advisorMode}
+          onChangeMode={(m) => {
+            setAdvisorMode(m);
+            saveAdvisorMode(m);
+          }}
+          onGo={goToTip}
+          onSnooze={snoozeTip}
+          onClose={() => setShowAdvisors(false)}
         />
       )}
 
