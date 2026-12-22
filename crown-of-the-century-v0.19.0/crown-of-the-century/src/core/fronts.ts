@@ -1,3 +1,5 @@
+import { getTraitMods } from './traits';
+import { TIER_COMBAT } from './data/history1790';
 // Crown of the Century — Cepheler: mevsimler boyunca süren meydan muharebeleri, kuşatmalar ve ordu yürüyüşleri.
 // Oyun akışı durmaz: her tur her cephede bir taktik seçilir, tur sonunda bütün cepheler aynı anda çözülür.
 import { buildGarrisonRegiments } from './manpower';
@@ -525,7 +527,7 @@ function distributeLoss(regs: Regiment[], loss: number, moraleDrop: number) {
   }
 }
 
-function nationMods(state: WorldState, nationId: string): { mod: number; notes: string[] } {
+function nationMods(state: WorldState, nationId: string, provinceOwnerId?: string): { mod: number; notes: string[] } {
   const c = computeNationCombatMods(state.nations[nationId]);
   const notes: string[] = [];
   let mod = 0;
@@ -540,6 +542,10 @@ function nationMods(state: WorldState, nationId: string): { mod: number; notes: 
   add(c.govMorale, 'Rejim morali');
   add(c.loyaltyMod, 'Ordu sadakati');
   add(c.supplyMod, 'Silah ve tahıl ikmali');
+  add(TIER_COMBAT[state.nations[nationId]?.devTier ?? 1] ?? 0, 'Gelişmişlik düzeyi (eğitim ve örgütlenme)');
+  const tm = getTraitMods(state.nations[nationId]);
+  add(tm.combat, 'Ulusal özellik');
+  if (provinceOwnerId === nationId) add(tm.defenseCombat, 'Kendi topraklarında savunma');
   return { mod, notes };
 }
 
@@ -588,8 +594,8 @@ function resolveBattleSeason(state: WorldState, f: Front, prov: Province): Front
 
   const attCmd = bestCommanderMartial(state, attArmies);
   const defCmd = bestCommanderMartial(state, defArmies);
-  const attN = nationMods(state, f.attackerId);
-  const defN = nationMods(state, f.defenderId);
+  const attN = nationMods(state, f.attackerId, prov.ownerId);
+  const defN = nationMods(state, f.defenderId, prov.ownerId);
   const attC = compositionMods(attRegs, prov.terrain);
   const defC = compositionMods(defRegs, prov.terrain);
 
@@ -857,8 +863,8 @@ function resolveSiegeSeason(state: WorldState, f: Front, prov: Province): FrontS
     const garRegs = buildGarrisonRegiments(prov);
     const wallMult = 1.15 + siege.fortLevel * 0.3;
     const attCmd = bestCommanderMartial(state, attArmies);
-    const attP = phasePower(attRegs, 'shock', 'balanced_line', (attCmd.martial - 4) * 4 + nationMods(state, f.attackerId).mod, 1);
-    const defP = phasePower(garRegs, 'fire', 'defense_square', 5 + nationMods(state, f.defenderId).mod, 1) * wallMult;
+    const attP = phasePower(attRegs, 'shock', 'balanced_line', (attCmd.martial - 4) * 4 + nationMods(state, f.attackerId, state.provinces[f.provinceId]?.ownerId).mod, 1);
+    const defP = phasePower(garRegs, 'fire', 'defense_square', 5 + nationMods(state, f.defenderId, state.provinces[f.provinceId]?.ownerId).mod, 1) * wallMult;
     const chance = clamp(0.12 + (attP / Math.max(1, attP + defP) - 0.5) * 1.3 + siege.progress / 180 + (siege.supplies <= 0 ? 0.15 : 0), 0.04, 0.9);
     captured = Math.random() < chance;
     attLoss += attMen * (0.06 + 0.03 * siege.fortLevel) * (captured ? 0.8 : 1.2);

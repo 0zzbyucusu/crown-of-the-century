@@ -1,5 +1,5 @@
 import { pickNextIdea, pickNextTech } from '../researchChoice';
-import { BUILDING_COSTS } from '../data/referenceData';
+import { BUILDING_BUILD_TURNS, BUILDING_COSTS } from '../data/referenceData';
 import { clamp, getNationTechModifiers, isBuildingUnlocked } from '../simulation';
 import { getAIReserve } from './fiscal';
 import { BuildingId, Nation, Province, WorldState } from '../types';
@@ -18,8 +18,11 @@ export function developNation(state: WorldState, n: Nation, provs: Province[]) {
 
   // 2. Yatırım: nakit yedeğin üstündeki fazla ihtiyaca göre binalara harcanır.
   // Zengin ülke daha sık ve mevsimde birden fazla bina kurar (servet birikmesini önler).
+  if (!Array.isArray(n.constructionQueue)) n.constructionQueue = [];
   const surplus = n.treasury - getAIReserve(n);
-  if (surplus > 0) {
+  // Aynı anda en çok 2 + eyalet/4 inşaat sürer
+  const maxQueue = 2 + Math.floor(provs.length / 4);
+  if (surplus > 0 && n.constructionQueue.length < maxQueue) {
     const buildChance = clamp(0.16 + surplus / 3000, 0.16, 0.9);
     const maxBuilds = clamp(Math.floor(surplus / 350), 1, 3);
     for (let k = 0; k < maxBuilds; k++) {
@@ -29,11 +32,17 @@ export function developNation(state: WorldState, n: Nation, provs: Province[]) {
       if (!desired) continue;
       const cost = BUILDING_COSTS[desired];
       if (n.treasury - cost < getAIReserve(n) * 0.5) break;
+      // Yapay zekâ da oyuncu gibi inşaat süresi bekler (v0.20); aynı eyalette aynı bina ikinci kez sıraya girmez
+      if (n.constructionQueue.some((q) => q.provinceId === targetProv.id && q.buildingId === desired)) continue;
       n.treasury -= cost;
-      const ex = targetProv.buildings.find((b) => b.id === desired);
-      if (ex) ex.level += 1;
-      else targetProv.buildings.push({ id: desired, level: 1 });
-      if (desired === 'railway') targetProv.infrastructure = Math.min(100, targetProv.infrastructure + 18);
+      const totalTurns = BUILDING_BUILD_TURNS[desired] ?? 2;
+      n.constructionQueue.push({
+        id: `proj_ai_${n.id}_${targetProv.id}_${desired}_${state.turn}_${k}`,
+        provinceId: targetProv.id,
+        buildingId: desired,
+        turnsRemaining: totalTurns,
+        totalTurns,
+      });
     }
   }
 }

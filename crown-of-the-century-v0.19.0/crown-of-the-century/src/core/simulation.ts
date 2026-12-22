@@ -1,3 +1,9 @@
+import { applyEventExtras, postponeCard, tickHistoricalEvents, tickReforms } from './events';
+import { ensureObjectives, tickObjectives } from './objectives';
+import { defaultTraits, getTraitMods } from './traits';
+import { applyForces1790, startingFrigates } from './forces1790';
+import { getProvinceTier, defaultNationTier, defaultRegionTier } from './development';
+import { TIER_INDUSTRY, TIER_MARKET, TIER_RESEARCH_COST, TIER_TAX, TIER_TEXTILE_MARKET, TIER_UPKEEP, TAX_CALIB_1790 } from './data/history1790';
 import { getAvailableEquipmentTier, isTechCombatActive, tickEquipment } from './equipment';
 import { getAIReserve } from './ai/fiscal';
 import { seedInitialGuarantees } from './ai/guarantees';
@@ -150,7 +156,8 @@ export function getBuildingUpkeep(id: BuildingId): number {
 // Bir birliğin mevsimlik bakımı (askerî bütçe ve kışla indirimi dahil)
 export function getRegimentUpkeep(nation: Nation, men: number): number {
   const barracksDiscount = 1 - bt(nation, 'barracks', 5) * 0.02;
-  return (men / ARMY_UPKEEP_DIV) * (nation.taxPolicy.militaryBudget / 50) * barracksDiscount;
+  const tier = TIER_UPKEEP[nation.devTier ?? 1] ?? 1;
+  return (men / ARMY_UPKEEP_DIV) * (nation.taxPolicy.militaryBudget / 50) * barracksDiscount * tier * getTraitMods(nation).armyUpkeepMult;
 }
 export const getArmyCapacity = (army: { regiments: { maxManpower: number }[] }) =>
   army.regiments.reduce((s, r) => s + r.maxManpower, 0);
@@ -178,10 +185,12 @@ export function getSolIncomeFactor(popClass: PopClass, sol: number): number {
 
 export const TECH_ERA_YEAR: Record<number, number> = { 1: 1790, 2: 1815, 3: 1840, 4: 1865 };
 export const TECH_COST_MULT = 4;
-export function getTechCost(tech: { cost: number; era: number; year?: number }, year: number): number {
+export function getTechCost(tech: { cost: number; era: number; year?: number }, year: number, nation?: Nation): number {
   // Tarihsel yılından önce araştırılan teknoloji her erken yıl için %4 pahalıdır
   const ahead = Math.max(0, (tech.year ?? TECH_ERA_YEAR[tech.era] ?? 1790) - year);
-  return Math.round(tech.cost * TECH_COST_MULT * (1 + 0.04 * ahead));
+  // Gelişmişlik düzeyi düştükçe araştırma pahalanır
+  const tier = nation ? TIER_RESEARCH_COST[nation.devTier ?? 1] ?? 1 : 1;
+  return Math.round(tech.cost * TECH_COST_MULT * (1 + 0.04 * ahead) * tier);
 }
 
 export function getNationTechModifiers(nation: Nation) {
@@ -535,6 +544,7 @@ export function getNationPoliticalModifiers(nation: Nation) {
     ((nation.centralization ?? 50) - 50) * 0.16 +
     ideaMods.bureaucracy * 0.5;
   const stabilityDriftMod =
+    getTraitMods(nation).stabilityDrift +
     opt.stabilityMod * 0.22 +
     gov.stabilityDrift +
     ideaMods.stabilityDrift +
@@ -1244,6 +1254,9 @@ export function getResearchGainBreakdown(state: WorldState, nation: Nation): {
       note: `${GOVERNMENT_PROFILES[nation.government]?.shortLabel ?? nation.government} · ${getActiveRulingOption(nation).name}`,
     },
   ];
+  const traitMult = getTraitMods(nation).researchMult;
+  const base = items.reduce((s, it) => s + it.value, 0);
+  if (traitMult !== 1) items.push({ label: 'Ulusal özellikler', value: round1(base * (traitMult - 1)), note: `×${traitMult.toFixed(2).replace('.', ',')}` });
   const raw = items.reduce((s, it) => s + it.value, 0);
   return { total: Math.max(2, Math.round(raw)), items };
 }
@@ -1378,6 +1391,10 @@ export function ensureEconomyDefaults(state: WorldState): void {
       installCollateralRuler(n, state.year);
     }
     if (typeof n.nextElectionYear !== 'number') n.nextElectionYear = state.year + 4;
+    if (typeof n.devTier !== 'number') n.devTier = defaultNationTier(n.id);
+    if (!Array.isArray(n.traits)) n.traits = defaultTraits(n.id);
+    if (n.reform === undefined) n.reform = null;
+    if (typeof n.taxCalib !== 'number') n.taxCalib = TAX_CALIB_1790[n.id] ?? 1;
     n.electionSupportPct = computeElectionSupport(n);
     if (typeof n.voluntaryRegimeChangesUsed !== 'number') n.voluntaryRegimeChangesUsed = 0;
     if (typeof n.historicalRegimeChanges !== 'number') n.historicalRegimeChanges = 0;
@@ -1425,15 +1442,8 @@ export function ensureEconomyDefaults(state: WorldState): void {
     if (n.coalitionAgainstId === undefined) n.coalitionAgainstId = null;
     if (!Array.isArray(n.warJustifications)) n.warJustifications = [];
     if (!n.fleet) {
-      const startFrigates =
-        n.id === 'gbr' ? 18 :
-        n.id === 'fra' ? 10 :
-        n.id === 'esp' ? 9 :
-        n.id === 'ott' ? 7 :
-        n.id === 'usa' ? 6 :
-        n.id === 'rus' ? 6 :
-        n.id === 'ned' ? 6 :
-        n.id === 'por' ? 5 : 2;
+      // 1790 hat gemisi sayılarına göre (her oyun gemisi ≈ 8 hat gemisi)
+      const startFrigates = startingFrigates(n.id);
       n.fleet = {
         id: `flt_${n.id}`,
         name: `${n.shortName} Donanması`,
@@ -1502,8 +1512,11 @@ export function ensureEconomyDefaults(state: WorldState): void {
     }
     state.armyScaleV2 = true;
   }
+  // Yeni oyunda başlangıç sahra orduları 1790 hedeflerine gelir
+  applyForces1790(state);
   for (const p of Object.values(state.provinces)) {
     if (!p.controllerId) p.controllerId = p.ownerId;
+    if (typeof p.regionTier !== 'number') p.regionTier = defaultRegionTier(p.id, p.isCoreOf?.[0] ?? p.ownerId);
     if (typeof p.garrison !== 'number') p.garrison = p.controllerId === p.ownerId ? getGarrisonTarget(p) : 0;
     if (typeof p.urbanizationPct !== 'number') p.urbanizationPct = computeUrbanizationPct(p);
     if (typeof p.migrationNet !== 'number') p.migrationNet = 0;
@@ -1562,6 +1575,8 @@ export function ensureEconomyDefaults(state: WorldState): void {
     updateTradeFill(state);
   }
   recalcAllBudgets(state);
+  // Hedefler yoksa (yeni oyun ya da eski kayıt) ilk üç hedefi ver
+  if (!state.objectives) ensureObjectives(state);
 }
 
 export function getNationProvinces(state: WorldState, nationId: string): Province[] {
@@ -1691,7 +1706,11 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
     const unrestPenalty = p.strikeActive || p.unrest >= 60 ? 0.68 : p.unrest > 45 ? 0.85 : 1;
     const epidemicMult = (p.epidemicTurns ?? 0) > 0 ? 0.84 : 1;
     const techMods = getNationTechModifiers(nation);
+    // Gelişmişlik düzeyi: vergi, piyasa payı ve atölye–fabrika verimliliği (vasıflı emek, örgütlenme)
+    const devTier = getProvinceTier(state, p);
+    const mkt = TIER_MARKET[devTier] ?? 1;
     const prodMult =
+      (TIER_INDUSTRY[devTier] ?? 1) *
       (0.85 + p.infrastructure / 220) *
       (eduLaw?.industryMult ?? 1) *
       (tradeLaw?.industryMult ?? 1) *
@@ -1754,7 +1773,7 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
     }
 
     // POP income bases (also affected by market access) & basic consumption
-    const taxAccessMult = (0.6 + (ma.total / 100) * 0.4) * getProvinceHoldMult(p);
+    const taxAccessMult = (0.6 + (ma.total / 100) * 0.4) * getProvinceHoldMult(p) * (TIER_TAX[devTier] ?? 1);
     const oilUnlocked = isGoodUnlocked(state, nation, 'oil');
     const rubberUnlocked = isGoodUnlocked(state, nation, 'rubber');
     const elecUnlocked = isGoodUnlocked(state, nation, 'electricity');
@@ -1763,20 +1782,20 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
       if (pop.popClass === 'peasant') landBase += totalPopIncome * 0.42 * autonomyFactor * unrestPenalty * taxAccessMult;
       if (pop.popClass === 'noble' && nation.laws.tax_code !== 'feudal_exempt') incBase += totalPopIncome * 0.65 * taxAccessMult;
       if (pop.popClass === 'bourgeois' || pop.popClass === 'artisan') incBase += totalPopIncome * 0.55 * taxAccessMult;
-      consBase += (pop.size / 1000) * 1.8 * taxAccessMult;
+      consBase += (pop.size / 1000) * mkt * 1.8 * taxAccessMult;
 
-      consumed.grain += (pop.size / 1000) * (state.season === 'kis' ? 2.4 : 1.9);
-      consumed.textiles += (pop.size / 1000) * 0.62;
+      consumed.grain += (pop.size / 1000) * mkt * (state.season === 'kis' ? 2.4 : 1.9);
+      consumed.textiles += (pop.size / 1000) * (TIER_TEXTILE_MARKET[devTier] ?? 1) * 0.62;
       if (pop.popClass === 'artisan' || pop.popClass === 'clerk' || pop.popClass === 'clergy') {
-        consumed.luxury += (pop.size / 1000) * 1.6;
+        consumed.luxury += (pop.size / 1000) * mkt * 1.6;
       }
       if (pop.popClass === 'noble' || pop.popClass === 'bourgeois') {
-        consumed.luxury += (pop.size / 1000) * 7;
-        consumed.glass += (pop.size / 1000) * 0.45;
+        consumed.luxury += (pop.size / 1000) * mkt * 7;
+        consumed.glass += (pop.size / 1000) * mkt * 0.45;
       }
-      if (pop.popClass === 'clerk') consumed.paper += (pop.size / 1000) * 1.25;
+      if (pop.popClass === 'clerk') consumed.paper += (pop.size / 1000) * mkt * 1.25;
       if (elecUnlocked && (pop.popClass === 'worker' || pop.popClass === 'bourgeois' || pop.popClass === 'clerk')) {
-        consumed.electricity += (pop.size / 1000) * 0.55;
+        consumed.electricity += (pop.size / 1000) * mkt * 0.55;
       }
     }
     if (rubberUnlocked) {
@@ -1933,9 +1952,11 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
 
   // Seferberlikte çalışan eller orduda: toprak ve gelir vergisi düşer
   const mobTax = nation.mobilization ? MOBILIZE_TAX_MULT : 1;
-  const landTax = Math.round(landBase * (nation.taxPolicy.landTax / 50) * taxEff * mobTax);
-  const consumptionTax = Math.round(consBase * (nation.taxPolicy.consumptionTax / 40) * 1.4);
-  const incomeTax = Math.round(incBase * (nation.taxPolicy.incomeTax / 40) * taxEff * mobTax);
+  // Tarihsel mali kapasite (1790 gelirine göre ayarlı katsayı)
+  const calib = (nation.taxCalib ?? 1) * getTraitMods(nation).taxMult;
+  const landTax = Math.round(landBase * (nation.taxPolicy.landTax / 50) * taxEff * mobTax * calib);
+  const consumptionTax = Math.round(consBase * (nation.taxPolicy.consumptionTax / 40) * 1.4 * calib);
+  const incomeTax = Math.round(incBase * (nation.taxPolicy.incomeTax / 40) * taxEff * mobTax * calib);
   const blockadeInfo = getBlockadeEffectiveness(state, nation.id);
   const blockadeMult = blockadeInfo.active ? 1 - 0.35 * blockadeInfo.effectiveness : 1;
   const customsLvl = nation.buildingTotals?.customs_house ?? 0;
@@ -1957,6 +1978,8 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
   // Ticaret gemileri ihracat gelirini artırır; abluka bunu da keser
   const merchantIncome = getMerchantIncome(state, nation);
   tradeExport = Math.round((tradeExport + colonyTradeBonus + tradeConcessionBonus + merchantIncome) * tradeBlockadeMult);
+  // Ulusal özellikler ticaret kazancını büyütür ya da (Sakoku gibi) kısar; ithalat açığı etkilenmez
+  if (tradeExport > 0) tradeExport = Math.round(tradeExport * getTraitMods(nation).tradeMult);
 
   const grossTax = landTax + consumptionTax + incomeTax + tariff;
   const adminLoss = Math.round(grossTax * clamp((100 - nation.bureaucracyEfficiency) / 240, 0.04, 0.38));
@@ -1966,9 +1989,9 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
   const fleetUpkeep = getNationFleetUpkeep(state, nation);
   // Garnizonlar sahra ordusundan çok daha ucuzdur (yerel milis ve kale muhafızları)
   const garrisonTotal = provs.reduce((s, p) => s + (p.garrison ?? 0), 0);
-  const garrisonCost = Math.round((garrisonTotal / GARRISON_UPKEEP_DIV) * (nation.taxPolicy.militaryBudget / 50));
+  const garrisonCost = Math.round((garrisonTotal / GARRISON_UPKEEP_DIV) * (nation.taxPolicy.militaryBudget / 50) * (TIER_UPKEEP[nation.devTier ?? 1] ?? 1));
   const armyUpkeep = Math.round(getRegimentUpkeep(nation, armyManpower));
-  const fleetCost = Math.round(fleetUpkeep * 0.65);
+  const fleetCost = Math.round(fleetUpkeep * 0.65 * getTraitMods(nation).fleetUpkeepMult);
   // Bina bakımı (askerî binalar askerî gidere yazılır)
   let milBuildRaw = 0;
   let civBuildRaw = 0;
@@ -1985,7 +2008,7 @@ export function recalcNationBudget(state: WorldState, nation: Nation): void {
   // İstihbarat gideri ülke büyüklüğüyle ölçeklenir (küçük devletler tam bedel ödemez)
   const spyUpkeep = Math.round((nation.spyBudget ?? 25) * 0.55 * clamp(provs.length / 8, 0.25, 1));
   const bureaucracyCost = Math.round(provs.length * 2.8 * (nation.taxPolicy.bureaucracyBudget / 45)) + spyUpkeep + colonyUpkeep;
-  const effRate = Math.max(2.0, nation.interestRate + getNationTechModifiers(nation).interestDelta - bt(nation, 'bank', 4) * 0.15);
+  const effRate = Math.max(2.0, nation.interestRate + getNationTechModifiers(nation).interestDelta + getTraitMods(nation).interestDelta - bt(nation, 'bank', 4) * 0.15);
   const debtInterest = Math.round((nation.debt * (effRate / 100)) / 4); // quarterly
   const totalExpenses = educationCost + healthCost + militaryCost + buildingUpkeep + bureaucracyCost + debtInterest;
 
@@ -2066,24 +2089,10 @@ export function advanceSeason(state: WorldState): string[] {
     }
   }
 
-  // 5. Trigger chained historical decision cards for player
-  if (!state.gameOver && !state.pendingDecision) {
-    const history = playerNat?.decisionHistory ?? {};
-    const nextCard = ALL_DECISION_CARDS.find((d) => {
-      if (state.triggeredDecisions.includes(d.id)) return false;
-      if (d.nationId && d.nationId !== state.playerNationId) return false;
-      if (state.year < d.yearMin || state.year > d.yearMax) return false;
-      if (d.requiresDecisionId) {
-        const prevChoice = history[d.requiresDecisionId];
-        if (!prevChoice) return false;
-        if (d.requiresChoiceId && prevChoice !== d.requiresChoiceId) return false;
-      }
-      return true;
-    });
-    if (nextCard) {
-      state.pendingDecision = nextCard;
-      state.triggeredDecisions.push(nextCard.id);
-    }
+  // 5. Tarihsel olaylar ve ulusal yollar: oyuncuya kart, yapay zekâya otomatik seçim; süren reformlar
+  if (!state.gameOver) {
+    tickHistoricalEvents(state);
+    tickReforms(state);
   }
 
   // Eğitimi biten alaylar ordularına katılır, yeni ordular sahaya çıkar
@@ -2101,6 +2110,14 @@ export function advanceSeason(state: WorldState): string[] {
   // Yeni toprakların bütünleşmesi, isyanlar, aşırı genişleme ve uydu devletler
   tickAnnexation(state);
 
+  // Vergi grevi gibi geçici çöküşler: mali kapasite her mevsim hedefine doğru toparlanır
+  for (const n of Object.values(state.nations)) {
+    if (typeof n.taxCalibTarget === 'number' && typeof n.taxCalib === 'number' && n.taxCalib < n.taxCalibTarget) {
+      n.taxCalib = Math.min(n.taxCalibTarget, n.taxCalib + n.taxCalibTarget * 0.025);
+      if (n.taxCalib >= n.taxCalibTarget) n.taxCalibTarget = undefined;
+    }
+  }
+
   // Seferberlik: barışta kalkar, yapay zekâ gerekince ilan eder
   tickMobilization(state);
   // Kara teçhizatı: biten donatımlar yeni kuşağa geçer, yapay zekâ gerekince donatır
@@ -2113,7 +2130,12 @@ export function advanceSeason(state: WorldState): string[] {
   for (const n of Object.values(state.nations)) {
     n.militaryLoyalty = getMilitaryLoyalty(n);
     n.electionSupportPct = computeElectionSupport(n);
+    n.ordersMax = calculateOrdersMax(n).total; // olaylar bürokrasi ve istikrarı değiştirebilir
+    if (n.ordersRemaining > n.ordersMax) n.ordersRemaining = n.ordersMax;
   }
+
+  // Oyuncunun hedefleri: ilerleme, ödül, yeni hedef
+  tickObjectives(state);
 
   // Oyuncunun mevsim raporu (yalnızca okur, oyunu değiştirmez)
   state.lastTurnReport = buildTurnReport(state, reportSnap);
@@ -2132,10 +2154,21 @@ export function advanceSeason(state: WorldState): string[] {
 }
 
 export function applyDecisionChoice(state: WorldState, card: DecisionCard, choiceId: string): void {
-  const ch = card.choices.find((c) => c.id === choiceId);
   const nation = state.nations[state.playerNationId];
-  if (!ch || !nation) return;
+  if (!nation) return;
+  applyDecisionChoiceFor(state, nation, card, choiceId);
+  state.pendingDecision = null;
+  recalcAllBudgets(state);
+  saveWorld(state);
+}
+
+// Bir karar kartının seçeneğini herhangi bir ülkeye uygular (oyuncu ve yapay zekâ)
+export function applyDecisionChoiceFor(state: WorldState, nation: Nation, card: DecisionCard, choiceId: string): void {
+  const ch = card.choices.find((c) => c.id === choiceId);
+  if (!ch) return;
+  const isPlayer = nation.id === state.playerNationId;
   const ap = ch.apply;
+  applyEventExtras(state, nation, ap);
   if (ap.treasury) nation.treasury = Math.max(0, nation.treasury + ap.treasury);
   if (ap.debt) nation.debt = Math.max(0, nation.debt + ap.debt);
   if (ap.stability) nation.stability = clamp(nation.stability + ap.stability, 5, 100);
@@ -2186,17 +2219,27 @@ export function applyDecisionChoice(state: WorldState, card: DecisionCard, choic
   if (!nation.decisionHistory) nation.decisionHistory = {};
   nation.decisionHistory[card.id] = choiceId;
   nation.militaryLoyalty = getMilitaryLoyalty(nation);
+  if (ap.startReform && nation.reform && !nation.reform.cardId) nation.reform.cardId = card.id;
+  if (ch.postpone) postponeCard(state, nation, card.id, ch.postpone);
 
-  state.chronicle.unshift({
-    id: `dec_${Date.now()}`,
-    year: state.year,
-    season: state.season,
-    category: 'tarih',
-    text: `${card.title} — "${ch.label}" kararı alındı.`,
-  });
-  state.pendingDecision = null;
-  recalcAllBudgets(state);
-  saveWorld(state);
+  if (isPlayer) {
+    state.chronicle.unshift({
+      id: `dec_${card.id}_${state.turn}`,
+      year: state.year,
+      season: state.season,
+      category: 'tarih',
+      text: `${card.title} — "${ch.label}" kararı alındı.`,
+    });
+  } else if (card.path && (nation.prestige >= 40 || card.tierJump)) {
+    // Büyük devletlerin ulusal yol kararları dünya haberi olur
+    state.chronicle.unshift({
+      id: `aidec_${nation.id}_${card.id}_${state.turn}`,
+      year: state.year,
+      season: state.season,
+      category: 'tarih',
+      text: `${nation.shortName}: ${card.title} — ${ch.label}.`,
+    });
+  }
 }
 
 export function continueEndlessMode(state: WorldState): void {

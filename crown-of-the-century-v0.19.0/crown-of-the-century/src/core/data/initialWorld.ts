@@ -1,3 +1,17 @@
+import { INDUSTRY_1790, PROVINCE_LIT_1790, PROVINCE_POP_1790, TIER_MARKET } from './history1790';
+
+// Nüfus 1790 verisine göre değişince, piyasaya katılan nüfustaki artışın tükettiği tahıl ve dokuma yerel
+// üretimle karşılanır (köylü tarımı ve el tezgâhı); böylece kişi başı gıda ve giyim dengesi bozulmaz.
+function scaleResources1790(res: Partial<Record<GoodId, number>>, oldPopK: number, newPopK: number, tier: number): Partial<Record<GoodId, number>> {
+  const deltaM = Math.max(0, newPopK * (TIER_MARKET[tier] ?? 1) - oldPopK) / 1000; // milyon kişi
+  const out: Partial<Record<GoodId, number>> = { ...res };
+  if (deltaM > 0) {
+    out.grain = Math.round(((out.grain ?? 0) + deltaM * 3.2) * 10) / 10; // pazara erişim kaybı payıyla
+    out.textiles = Math.round(((out.textiles ?? 0) + deltaM * 1.7) * 10) / 10;
+  }
+  return out;
+}
+import { defaultNationTier, defaultRegionTier } from '../development';
 import { BASE_PRICES } from './referenceData';
 import { getRealWorldAtlas } from './realGeoAtlas';
 import { WORLD_NATIONS_1790, WORLD_PROVINCES_1790, WorldNationSeed, WorldProvinceSeed } from './world1790Seeds';
@@ -5,13 +19,18 @@ import { GoodId, Nation, PopGroup, Province, ProvinceBuilding, StrategicArmy, Wo
 import { NATION_FACTIONS, getDefaultFactions } from './historicalFigures';
 
 const START_TECHS: Record<string, string[]> = {
-  gbr: ['crop_rotation', 'spinning_mule', 'watt_engine', 'copper_sheathing', 'canal_engineering', 'carronade'],
-  fra: ['gribeauval_artillery', 'scientific_societies', 'optical_glass'],
-  ned: ['double_entry_treasury', 'canal_engineering', 'crop_rotation'],
+  // 1790'da yaygın olan teknikler (v0.21): Britanya sanayide önde; Fransa topçu, bilim ve kanalda;
+  // Prusya kameralist maliye ve patates; İsveç ve Danimarka bilim dernekleri ve bakır kaplı gemiler
+  gbr: ['crop_rotation', 'seed_drill', 'spinning_mule', 'watt_engine', 'puddling', 'copper_sheathing', 'canal_engineering', 'carronade'],
+  fra: ['gribeauval_artillery', 'scientific_societies', 'optical_glass', 'canal_engineering'],
+  ned: ['double_entry_treasury', 'canal_engineering', 'crop_rotation', 'scientific_societies'],
   usa: ['crop_rotation', 'potato_cultivation'],
-  pru: ['light_infantry', 'potato_cultivation'],
-  aut: ['quarantine_medicine'],
-  swe: ['scientific_societies'],
+  pru: ['light_infantry', 'potato_cultivation', 'double_entry_treasury', 'crop_rotation'],
+  aut: ['quarantine_medicine', 'gribeauval_artillery', 'potato_cultivation'],
+  swe: ['scientific_societies', 'copper_sheathing'],
+  den: ['scientific_societies', 'copper_sheathing'],
+  sax: ['scientific_societies'],
+  esp: ['copper_sheathing'],
   rus: ['copper_sheathing'],
   mys: ['sepoy_drill'],
   mar: ['sepoy_drill'],
@@ -131,6 +150,12 @@ function getInitialBuildings(seed: WorldProvinceSeed): ProvinceBuilding[] {
   }
   if (seed.hasPort && (seed.isCapital || ['provence', 'aquitaine', 'normandy', 'brittany', 'izmir', 'canton', 'shanghai', 'bengal', 'bombay', 'madras', 'newyork', 'boston', 'cuba', 'brazil_rio', 'batavia'].includes(seed.id))) {
     b.push({ id: 'port', level: 1 });
+  }
+  // 1790 sanayi verisi: bu eyaletlerde maden, atölye ve fabrika tarihe göre yazılır
+  const ind = INDUSTRY_1790[seed.id];
+  if (ind) {
+    const rest = b.filter((x) => x.id !== 'mine' && x.id !== 'workshop' && x.id !== 'factory');
+    return [...rest, ...ind.map((x) => ({ ...x }))];
   }
   return b;
 }
@@ -436,6 +461,7 @@ export function createInitialEuropeWorld(playerNationId = 'fra'): WorldState {
   const nations: Record<string, Nation> = {};
   for (const seed of WORLD_NATIONS_1790) {
     nations[seed.id] = mkNation(seed, customOverrides[seed.id]);
+    nations[seed.id].devTier = defaultNationTier(seed.id);
   }
 
   // Initialize mutual diplomatic relations across all 38 nations
@@ -487,6 +513,9 @@ export function createInitialEuropeWorld(playerNationId = 'fra'): WorldState {
     const neighbors = atlas.provinceNeighbors[seed.id] ?? [];
     const isUrban = seed.terrain === 'urban' || seed.isCapital === true;
     const urbanFactor = seed.terrain === 'urban' ? 0.62 : isUrban ? 0.36 : seed.hasPort ? 0.24 : 0.14;
+    // 1790 tarihsel nüfus ve okuryazarlık (v0.20)
+    const popK = PROVINCE_POP_1790[seed.id] ?? seed.popK;
+    const lit = PROVINCE_LIT_1790[seed.id] ?? seed.literacy;
     const unrestBase = seed.id === 'ile_de_france' ? 38 : seed.ownerId === 'fra' ? 24 : seed.ownerId === 'pol' || seed.ownerId === 'ireland' ? 26 : 12;
 
     provinces[seed.id] = {
@@ -508,16 +537,17 @@ export function createInitialEuropeWorld(playerNationId = 'fra'): WorldState {
       isCapital: !!seed.isCapital,
       isCoreOf: [seed.ownerId],
       arableLand: seed.terrain === 'farmland' ? 100 : seed.terrain === 'plains' ? 85 : seed.terrain === 'mountain' ? 28 : 55,
-      resources: { ...seed.resources },
+      resources: scaleResources1790(seed.resources, seed.popK, popK, defaultRegionTier(seed.id, seed.ownerId)),
       infrastructure: ['ile_de_france', 'london', 'holland', 'philadelphia', 'newyork', 'edo'].includes(seed.id) ? 68 : seed.terrain === 'mountain' ? 30 : 44,
       autonomy: seed.isCapital ? 10 : seed.ownerId === 'fra' ? 28 : seed.ownerId === 'ott' ? 38 : 24,
       unrest: unrestBase,
-      pops: makePops(seed.popK, seed.literacy, urbanFactor, unrestBase),
+      pops: makePops(popK, lit, urbanFactor, unrestBase),
+      regionTier: defaultRegionTier(seed.id, seed.ownerId),
       cultureMix: getCultureMix(seed),
       religionMix: getReligionMix(seed),
       buildings: getInitialBuildings(seed),
-      educationAccess: Math.min(90, Math.round(seed.literacy * 1.1)),
-      healthLevel: seed.id === 'ile_de_france' ? 46 : seed.literacy > 45 ? 58 : 44,
+      educationAccess: Math.min(90, Math.round(lit * 1.1)),
+      healthLevel: seed.id === 'ile_de_france' ? 46 : lit > 45 ? 58 : 44,
       importance: seed.importance,
     };
   }

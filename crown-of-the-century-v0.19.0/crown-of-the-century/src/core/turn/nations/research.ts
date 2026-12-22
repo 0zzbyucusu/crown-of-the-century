@@ -15,8 +15,8 @@ export function updateResearchAndCulture(state: WorldState, n: Nation): void {
     const tech = TECH_ITEMS.find((t) => t.id === n.activeTechId);
     if (tech && n.unlockedTechs.includes(tech.id)) {
       n.activeTechId = pickNextTech(state, n);
-    } else if (tech && n.researchPoints >= getTechCost(tech, state.year)) {
-      n.researchPoints -= getTechCost(tech, state.year);
+    } else if (tech && n.researchPoints >= getTechCost(tech, state.year, n)) {
+      n.researchPoints -= getTechCost(tech, state.year, n);
       n.unlockedTechs.push(tech.id);
       if (isPlayer) {
         state.chronicle.unshift({

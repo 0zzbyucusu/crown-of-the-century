@@ -1,3 +1,6 @@
+import { getTraitMods } from '../../traits';
+import { POP_GROWTH_NATION, POP_GROWTH_PROVINCE, TIER_LITERACY } from '../../data/history1790';
+import { getProvinceTier } from '../../development';
 import { getIntegration, NATIONALISM_YEAR } from '../../annexation';
 import { clamp, computeUrbanizationPct, getLawOption, getNationProvinces, getNationSocialMods, isGoodUnlocked, round1, getSolBaseline } from '../../simulation';
 import { Nation, Province, WorldState } from '../../types';
@@ -97,7 +100,7 @@ export function updatePopulation(state: WorldState, n: Nation): Province[] {
     const isMinority = domCulture && accepted.length > 0 && !accepted.includes(domCulture);
     // Azınlık huzursuzluğu milliyetçilik çağında (1848 sonrası) artar; yeni alınmış toprak da huzursuzdur
     const nationalismMult = state.year >= NATIONALISM_YEAR ? 1.35 : 1;
-    const minorityRad = (isMinority ? (tolerantChurch ? 0.4 : 1.4) : 0) * nationalismMult + (1 - getIntegration(p) / 100) * 0.9;
+    const minorityRad = ((isMinority ? (tolerantChurch ? 0.4 : 1.4) : 0) * nationalismMult + (1 - getIntegration(p) / 100) * 0.9) * (1 + getTraitMods(n).minorityUnrest);
 
     // Cultural assimilation & secularization drift
     if (isMinority && primaryCulture && (schoolLvl + uniLvl > 0 || p.educationAccess >= 50) && p.unrest < 35) {
@@ -126,20 +129,23 @@ export function updatePopulation(state: WorldState, n: Nation): Province[] {
     }
 
     const inEpidemic = (p.epidemicTurns ?? 0) > 0;
+    const litTierMult = TIER_LITERACY[getProvinceTier(state, p)] ?? 1;
+    // Bölgenin tarihsel nüfus artış hızı (asli sahibine göre; sömürge ve göç bölgeleri ayrı)
+    const growthMult = POP_GROWTH_PROVINCE[p.id] ?? POP_GROWTH_NATION[p.isCoreOf?.[0] ?? p.ownerId] ?? 1;
     let unrestSum = 0;
     let popCount = 0;
     for (const pop of p.pops) {
       const classLitMult =
         pop.popClass === 'clerk' || pop.popClass === 'bourgeois' ? 1.25 : pop.popClass === 'peasant' ? 0.85 : 1;
-      pop.literacy = clamp(round1(pop.literacy + litGain * classLitMult), 5, 98);
+      // Doygunluk: okuryazarlık yükseldikçe kalan kesimi okutmak zorlaşır; geri bölgelerde artış yavaş
+      const litRoom = Math.max(0.12, (100 - pop.literacy) / 100);
+      pop.literacy = clamp(Math.round((pop.literacy + litGain * classLitMult * litRoom * litTierMult) * 100) / 100, 5, 98);
 
       const baseGrowth = grainShortage
         ? -0.0025
         : inEpidemic
           ? -0.009
-          : state.season === 'kis'
-            ? 0.0005
-            : 0.0016 + p.healthLevel / 40000 + socialMods.popGrowth / 1000; // yılda yaklaşık %0,8-1,1 (tarihsel Avrupa düzeyi)
+          : (state.season === 'kis' ? 0.0005 : 0.0016 + p.healthLevel / 40000 + socialMods.popGrowth / 1000) * growthMult; // olağan yılda ~%0,9; bölgenin tarihsel artış hızıyla çarpılır
       pop.size = Math.max(1, Math.round(pop.size * (1 + baseGrowth)));
 
       // Goods-to-class Standard of Living & Radicalism coupling

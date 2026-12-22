@@ -270,6 +270,7 @@ export interface Province {
   garrisonExtra?: number; // oyuncunun/yapay zekânın koyduğu ek garnizon hedefi // eyalet garnizonu (kişi)
   kazaCount?: number; // eyaletin kaza sayısı (1 merkez + kırsal kazalar)
   kazasLost?: number; // kuşatma sırasında düşmana geçen kırsal kaza sayısı
+  regionTier?: number; // eyaletin kendi bölge gelişmişlik düzeyi
   integration?: number; // 0-100; 100 = sahibinin tam bütünleşmiş toprağı (çekirdek)
   formerOwnerId?: string | null; // son devirden önceki sahip (isyanla geri dönebilir)
   annexedTurn?: number; // son devir turu
@@ -730,6 +731,12 @@ export interface Nation {
   shipQueue?: ShipOrder[]; // tersanelerde yapımı süren gemiler
   recruitQueue?: RecruitOrder[]; // eğitimdeki alaylar ve kurulmakta olan ordular
   mobilization?: { sinceTurn: number } | null; // seferberlik ilan edildiyse
+  devTier?: number; // gelişmişlik düzeyi: 1 Batı, 2 Gelişen, 3 Geleneksel, 4 Kabile
+  traits?: string[]; // ulusal özellikler (v0.22)
+  reform?: { toTier: number; startTurn: number; untilTurn: number; name: string; cardId?: string } | null; // süren düzey atlama reformu
+  eventCooldowns?: Record<string, number>; // ertelenen kartlar: kart -> yeniden gelebileceği tur
+  taxCalib?: number; // tarihsel mali kapasite katsayısı (1790 gelirine göre ayarlı)
+  taxCalibTarget?: number; // geçici çöküşten sonra toparlanılacak katsayı
   equipment?: { tier: number; refitUntilTurn?: number; refitTarget?: number } | null; // kara ordusunun teçhizat kuşağı
   merchantShips?: number; // ticaret gemileri (haritada görünmez)
   overextension?: number; // 0-100: bütünleşmemiş toprakların nüfus payı
@@ -936,12 +943,35 @@ export interface ChronicleEvent {
   text: string;
 }
 
+export interface EventConditions {
+  minLiteracy?: number;
+  minBureaucracy?: number;
+  minStability?: number;
+  maxStability?: number;
+  minTechs?: number;
+  techs?: string[];
+  government?: GovernmentType[];
+  atWar?: boolean;
+  minIndustry?: number; // maden + atölye + fabrika + çelik seviyeleri toplamı
+  hasTrait?: string;
+  notTrait?: string;
+  minPrestige?: number;
+}
+
 export interface DecisionCard {
   id: string;
   title: string;
   yearMin: number;
   yearMax: number;
   nationId?: string;
+  nationIds?: string[]; // birden çok ülke
+  forTiers?: number[]; // yalnız bu gelişmişlik düzeyindeki ülkeler (genel yollar)
+  excludeNations?: string[]; // genel yollarda kendi yolu olan ülkeler hariç
+  yearTarget?: number; // esnek zaman: bu yıla yaklaştıkça olasılık artar
+  conditions?: EventConditions;
+  path?: string; // ulusal yol kimliği (arayüzde adım listesi)
+  step?: number; // yol içindeki sıra
+  tierJump?: boolean; // gelişmişlik düzeyi atlama adımı
   requiresDecisionId?: string;
   requiresChoiceId?: string;
   chainLabel?: string;
@@ -951,7 +981,18 @@ export interface DecisionCard {
     id: string;
     label: string;
     summary: string;
+    reform?: boolean; // reformcu seçenek (yapay zekânın reform eğilimi bunu öne çeker)
+    ai?: number; // yapay zekâ için temel tercih ağırlığı
+    postpone?: number; // seçilirse kart silinmez; bu kadar yıl sonra yeniden gelebilir
     apply: {
+      cost?: number; // mevsimlik vergi gelirinin katı olarak bedel (eksi = kazanç); hazine yetmezse borç
+      startReform?: { toTier: number; seasons: number; name: string };
+      addTrait?: string;
+      removeTrait?: string;
+      bureaucracy?: number;
+      unrestMinorities?: number;
+      manpower?: number;
+      relations?: Record<string, number>;
       treasury?: number;
       debt?: number;
       stability?: number;
@@ -1011,9 +1052,28 @@ export interface WorldState {
   chronicle: ChronicleEvent[];
   lastTurnReport?: TurnReport | null; // oyuncu için son mevsimin özeti
   guaranteesSeeded?: boolean; // büyük güçlerin başlangıç garantileri kuruldu
+  forces1790?: boolean; // başlangıç orduları 1790 hedeflerine getirildi
   tradeFill?: Record<GoodId, { importFill: number; exportFill: number }>; // önceki mevsimin dünya pazarı dolum oranları
   schemaVersion?: number; // kayıt biçimi sürümü (tek seferlik onarımlar için)
   armyScaleV2?: boolean; // birlikler tugay ölçeğine (5.000) taşındı
+  advisorSnoozed?: Record<string, number>; // danışman önerisi anahtarı -> yeniden gösterileceği tur
+  objectives?: ObjectiveState; // oyuncunun hedefleri (v0.22.6)
+}
+
+export interface ActiveObjective {
+  id: string; // şablon kimliği
+  startTurn: number;
+  deadlineTurn: number;
+  base: number; // başlangıç değeri
+  target: number; // hedef değer
+  param?: string; // eyalet, ülke kimliği ya da başlangıç düzeyi
+  streak?: number; // art arda sağlanan mevsim (bütçe dengesi)
+}
+
+export interface ObjectiveState {
+  active: ActiveObjective[];
+  completed: Array<{ id: string; year: number; title: string }>;
+  cooldown: Record<string, number>; // şablon -> yeniden seçilebileceği tur
 }
 
 export const SEASON_LABELS: Record<Season, string> = {

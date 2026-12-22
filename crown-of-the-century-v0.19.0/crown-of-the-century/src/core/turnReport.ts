@@ -303,6 +303,10 @@ export function buildTurnReport(state: WorldState, before: ReportSnapshot): Turn
   for (const c of fresh) {
     // Araştırma, fikir ve inşaat yukarıda ayrıca yazıldı
     if (/^(tech|idea|bld)_/.test(c.id)) continue;
+    if (c.id.startsWith('goal_')) {
+      add(c.id.startsWith('goal_done') ? 'important' : 'info', 'politika', c.text, { layer: 'politics' });
+      continue;
+    }
     // İç işler kayıtları yalnız oyuncu için yazılır; savaş ve diplomasi kayıtları ise bütün dünyayı kapsar
     const mine =
       c.id.startsWith('front_') ||

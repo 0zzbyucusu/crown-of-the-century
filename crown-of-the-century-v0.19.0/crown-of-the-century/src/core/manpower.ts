@@ -1,3 +1,6 @@
+import { getTraitMods } from './traits';
+import { TIER_MANPOWER } from './data/history1790';
+import { getProvinceTier } from './development';
 import { getIntegrationManpowerMult } from './annexation';
 // Asker kaynağı (manpower) ve eyalet garnizonları.
 // Değerler gerçek kişi sayısıdır: havuz nüfusun yüzde 1-3'ü, garnizonlar eyaletin nüfusu,
@@ -30,8 +33,12 @@ export function getRecruitRate(n: Nation): number {
 export function getManpowerMax(state: WorldState, n: Nation): number {
   // Yeni alınmış (bütünleşmemiş) ya da isyandaki eyaletler havuza tam katkı vermez
   let pop = 0;
-  for (const p of Object.values(state.provinces)) if (p.ownerId === n.id) pop += popOf(p) * getIntegrationManpowerMult(p);
-  return Math.round(pop * getRecruitRate(n));
+  for (const p of Object.values(state.provinces)) {
+    if (p.ownerId !== n.id) continue;
+    // Geleneksel toplumlarda düzenli askere alma gücü düşüktür
+    pop += popOf(p) * getIntegrationManpowerMult(p) * (TIER_MANPOWER[getProvinceTier(state, p)] ?? 1);
+  }
+  return Math.round(pop * getRecruitRate(n) * getTraitMods(n).manpowerMult);
 }
 
 export function getManpowerRegen(state: WorldState, n: Nation): number {
@@ -45,9 +52,9 @@ export function getManpowerRegen(state: WorldState, n: Nation): number {
 export function getGarrisonTarget(p: Province): number {
   const lvl = (id: string) => p.buildings.find((b) => b.id === id)?.level ?? 0;
   const raw =
-    popOf(p) * 0.002 + // yerel muhafız ve milis: nüfusun binde 2'si
+    popOf(p) * 0.0012 * (TIER_MANPOWER[p.regionTier ?? 1] ?? 1) + // yerel muhafız ve milis: nüfusun binde 1,2'si (geleneksel bölgelerde daha az)
     p.infrastructure * 25 +
-    (p.isCapital ? 6000 : 0) +
+    (p.isCapital ? 4000 : 0) +
     lvl('fortress') * 4000 +
     lvl('barracks') * 1500 +
     (p.hasPort ? 500 : 0);

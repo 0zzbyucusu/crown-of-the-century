@@ -1,3 +1,4 @@
+import { getTraitMods } from './traits';
 // Crown of the Century — Donanma: deniz bölgelerindeki filolar, gemi kuşakları, tersane,
 // mevsimlerce süren deniz muharebeleri, bölgeye dayalı abluka ve konvoyla çıkarma.
 // Kara cepheleri gibi oyunu durdurmaz: her deniz cephesinde mevsim başına bir taktik seçilir (1 emir).
@@ -95,7 +96,7 @@ export function rawWarPower(ships: Record<ShipClass, number>): number {
 
 export function getSquadronPower(state: WorldState, sq: Squadron): number {
   const n = state.nations[sq.ownerId];
-  const tech = n ? getNationTechModifiers(n).naval : 0;
+  const tech = n ? getNationTechModifiers(n).naval + getTraitMods(n).navalPower : 0;
   return Math.round(rawWarPower(sq.ships) * (1 + tech / 100) * (0.5 + clamp(sq.morale, 0, 100) / 200));
 }
 
