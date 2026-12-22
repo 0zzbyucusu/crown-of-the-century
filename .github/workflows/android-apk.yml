@@ -53,7 +53,55 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+- name: Enable immersive fullscreen
+        run: |
+          MAIN_ACTIVITY="android/app/src/main/java/com/crownofthecentury/game/MainActivity.java"
 
+          test -f "$MAIN_ACTIVITY"
+
+          cat > "$MAIN_ACTIVITY" <<'EOF'
+          package com.crownofthecentury.game;
+
+          import android.os.Bundle;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+
+              private void enableFullscreen() {
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(
+                          getWindow(),
+                          getWindow().getDecorView()
+                      );
+
+                  controller.setSystemBarsBehavior(
+                      WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                  );
+
+                  controller.hide(
+                      WindowInsetsCompat.Type.systemBars()
+                  );
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  enableFullscreen();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+
+                  if (hasFocus) {
+                      enableFullscreen();
+                  }
+              }
+          }
+          EOF
       - name: Build APK
         run: |
           cd android
