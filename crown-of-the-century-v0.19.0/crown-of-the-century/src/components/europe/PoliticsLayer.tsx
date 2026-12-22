@@ -1,3 +1,4 @@
+import { NationalPathPanel } from './NationalPathPanel';
 import React, { useMemo, useState } from 'react';
 import { TerritoryPanel } from './TerritoryPanel';
 import {
@@ -181,6 +182,9 @@ export const PoliticsLayer: React.FC<PoliticsLayerProps> = ({
         </div>
 
         <TerritoryPanel state={state} onAnnexVassal={onAnnexVassal} />
+
+        {/* Gelişmişlik düzeyi, reform, ulusal özellikler ve ulusal yol */}
+        <NationalPathPanel state={state} />
 
         {/* Key Political Indicators */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 text-xs tabular-nums">

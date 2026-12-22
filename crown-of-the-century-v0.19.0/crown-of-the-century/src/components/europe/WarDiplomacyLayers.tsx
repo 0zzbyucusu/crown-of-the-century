@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getManpowerRegen, getNationGarrisonTotal, getRecruitRate } from '../../core/manpower';
 import { getMarchEta } from '../../core/fronts';
 import { getGuarantors } from '../../core/ai/guarantees';
+import { getTierLabel } from '../../core/development';
+import { NATIONAL_TRAITS } from '../../core/data/nationalTraits';
 import { TECH_ITEMS } from '../../core/data/referenceData';
 import { EQUIPMENT_TIERS, EQUIPMENT_GATED_TECHS, canRefit, getAvailableEquipmentTier, getEquipmentTier, getRefitCost } from '../../core/equipment';
 import { getPendingNewArmies, getQueuedMenForArmy, getQueuedOrdersForArmy, getRecruitSeasons } from '../../core/recruitment';
@@ -819,6 +821,7 @@ export const DiplomacyFullLayer: React.FC<DiplomacyFullLayerProps> = ({
                 rel?.tradeAgreement ? 'Ticaret' : '',
                 napValid ? `Saldırmazlık (${rel?.nonAggressionUntilYear})` : '',
                 rel?.guarantee ? 'Garantiniz altında' : '',
+                (n.devTier ?? 1) >= 3 ? getTierLabel(n.devTier ?? 1) : '',
                 (() => {
                   const g = getGuarantors(state, n.id).filter((x) => x.id !== player.id);
                   return g.length > 0 ? `Koruyucu: ${g.map((x) => x.shortName).join(', ')}` : '';
@@ -850,6 +853,16 @@ export const DiplomacyFullLayer: React.FC<DiplomacyFullLayerProps> = ({
                     {activeStatuses.length > 0 && (
                       <div className="text-[11px] font-semibold text-[#87590F] leading-snug">
                         {activeStatuses.join(' · ')}
+                      </div>
+                    )}
+                    {(n.traits ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {(n.traits ?? []).map((id) => NATIONAL_TRAITS[id]).filter(Boolean).map((tr) => (
+                          <span key={tr.id} data-tip={tr.summary} className="px-1.5 py-0.5 rounded-full bg-[#E6D9B8] text-[#2F2117] text-[10px] cursor-help">
+                            {tr.name}
+                          </span>
+                        ))}
+                        {n.reform && <span className="px-1.5 py-0.5 rounded-full bg-[#F1DFC8] text-[#8E2B1E] text-[10px]" data-tip={`Düzey ${n.reform.toTier} için reform sürüyor`}>{n.reform.name}</span>}
                       </div>
                     )}
 

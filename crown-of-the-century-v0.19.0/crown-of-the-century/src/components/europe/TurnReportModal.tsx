@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ChevronRight, Globe2, ScrollText, X } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Globe2, Landmark, ScrollText, X } from 'lucide-react';
+import { AdvisorTip } from '../../core/advisors';
+import { AdvisorTipCard } from './AdvisorPanel';
 import { LayerId, TurnReport, TurnReportCategory, TurnReportItem } from '../../core/types';
 
 export type ReportMode = 'always' | 'important' | 'critical' | 'off';
@@ -79,6 +81,9 @@ interface Props {
   onChangeMode: (m: ReportMode) => void;
   onGo: (item: TurnReportItem) => void;
   onClose: () => void;
+  advisorTips?: AdvisorTip[]; // en önemli danışman önerileri (v0.22.5)
+  onGoTip?: (t: AdvisorTip) => void;
+  onOpenAdvisors?: () => void;
 }
 
 const Delta: React.FC<{ label: string; v: number; suffix?: string; tip: string }> = ({ label, v, suffix = '', tip }) => (
@@ -92,7 +97,7 @@ const Delta: React.FC<{ label: string; v: number; suffix?: string; tip: string }
   </div>
 );
 
-export const TurnReportModal: React.FC<Props> = ({ report, mode, onChangeMode, onGo, onClose }) => {
+export const TurnReportModal: React.FC<Props> = ({ report, mode, onChangeMode, onGo, onClose, advisorTips, onGoTip, onOpenAdvisors }) => {
   const [showWorld, setShowWorld] = useState(false);
   const urgent = report.items.filter((i) => i.severity === 'critical');
   const important = report.items.filter((i) => i.severity === 'important');
@@ -167,6 +172,24 @@ export const TurnReportModal: React.FC<Props> = ({ report, mode, onChangeMode, o
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+          {advisorTips && advisorTips.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#8E2B1E] uppercase tracking-wide">
+                  <Landmark className="w-3.5 h-3.5" />
+                  Danışmanlar diyor ki
+                </div>
+                {onOpenAdvisors && (
+                  <button onClick={onOpenAdvisors} className="text-[10.5px] text-[#87590F] font-semibold flex items-center cursor-pointer">
+                    Tüm öneriler <ChevronRight className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+              {advisorTips.slice(0, 3).map((t) => (
+                <AdvisorTipCard key={t.key} tip={t} onGo={onGoTip} />
+              ))}
+            </div>
+          )}
           {urgent.length + important.length + other.length === 0 && (
             <div className="atlas-well p-3 text-[12px] text-[#6B573F]">Bu mevsim ülkenizde dikkat isteyen bir gelişme olmadı.</div>
           )}

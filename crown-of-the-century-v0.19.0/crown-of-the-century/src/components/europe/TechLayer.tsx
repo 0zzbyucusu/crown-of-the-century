@@ -85,7 +85,7 @@ export const TechLayer: React.FC<TechLayerProps> = ({ state, onSelectTech, onSel
   const culGain = culBreak.total;
   const activeTech = TECH_ITEMS.find((t) => t.id === player.activeTechId) ?? null;
   const activeIdea = CULTURAL_IDEAS.find((i) => i.id === player.activeIdeaId) ?? null;
-  const activeTechCost = activeTech ? getTechCost(activeTech, state.year) : 0;
+  const activeTechCost = activeTech ? getTechCost(activeTech, state.year, player) : 0;
   const unlockedIdeas = player.unlockedIdeas ?? [];
   const techMods = getNationTechModifiers(player);
   const ideaMods = getNationIdeaModifiers(player);
@@ -119,7 +119,7 @@ export const TechLayer: React.FC<TechLayerProps> = ({ state, onSelectTech, onSel
     const done = player.unlockedTechs.includes(t.id);
     const active = player.activeTechId === t.id;
     const chk = canResearchTech(player, t);
-    const cost = getTechCost(t, state.year);
+    const cost = getTechCost(t, state.year, player);
     const year = t.year ?? 1790;
     const early = Math.max(0, year - state.year);
     const crossPrereqs = t.prereqs.filter((p) => TECH_ITEMS.find((x) => x.id === p)?.category !== t.category);
